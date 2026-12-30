@@ -418,6 +418,17 @@ def shared_publications(author_a: int, author_b: int, limit: int = 10, *,
                     'Distinct publication records shared by the two matched author IDs', filters)
 
 
+def author_venue_count(author_id: int) -> Evidence:
+    require_fields('publication_authors', {'author_id', 'publication_id'})
+    require_fields('publications', {'publication_id', 'venue_id'})
+    row = _select(
+        'SELECT count(DISTINCT p.venue_id) AS venue_count '
+        'FROM publications p JOIN publication_authors pa ON pa.publication_id=p.publication_id '
+        'WHERE pa.author_id=? AND p.venue_id IS NOT NULL', (author_id,))[0]
+    return Evidence('calculation', row, 'Distinct non-null venue IDs for the resolved researcher',
+                    {'author_id': author_id, 'qualification': AUTHOR_IDENTITY_NOTE})
+
+
 def coauthor_count(author_id: int) -> Evidence:
     """Count each other author once across all papers shared with this author."""
     require_fields('publication_authors', {'publication_id', 'author_id'})

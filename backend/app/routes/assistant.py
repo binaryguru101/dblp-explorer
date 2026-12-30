@@ -938,6 +938,20 @@ def _execute_query_uncached(req: AssistantQueryRequest):
             return _answer('answered', text, sources=source_rows,
                            calculations=[_calculation(evidence)])
 
+        venue_count = re.fullmatch(
+            r'(?:how many venues has (.+?) published in|in how many venues did (.+?) publish)[?!.]*', q, re.I)
+        if venue_count:
+            name = venue_count.group(1) or venue_count.group(2)
+            authors, error = _resolve('author', name.strip('“”" '))
+            if error:
+                return error
+            author = authors[0]
+            evidence = tools.author_venue_count(int(author.row['author_id']))
+            count = _counted(int(evidence.row['venue_count']), 'distinct venue')
+            return _answer('answered', f"{author.row['name']} has published in {count} in DBLP. "
+                           "Author names may group homonyms.",
+                           sources=[_source(author)], calculations=[_calculation(evidence)])
+
         count_match = re.fullmatch(
             r'\s*how\s+many\s+(?:co-?authors|collaborators)\s+does\s+(.+?)\s+have[?!.]*\s*', q, re.I)
         if count_match:

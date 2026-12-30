@@ -1247,6 +1247,16 @@ class IntelligenceAPI(TestCase):
             self.assertEqual(answer['sources'][0]['href'], '/authors/3')
             self.assertEqual(answer['calculations'][0]['result']['coauthor_count'], 12)
 
+    def test_author_distinct_venue_count(self):
+        with duckdb.connect(str(self.use_fixture_copy())) as db:
+            db.execute('UPDATE publications SET venue_id=NULL WHERE publication_id=6')
+        for question in ('How many venues has New Researcher published in?',
+                         'In how many venues did New Researcher publish?'):
+            answer = self.ask(question)
+            self.assertEqual(answer['status'], 'answered', answer)
+            self.assertEqual(answer['calculations'][0]['result']['venue_count'], 2)
+        self.assertEqual(self.ask('In how many venues did Missing Person publish?')['status'], 'not_found')
+
     def test_assistant_coauthor_count_requires_one_author(self):
         solo = self.ask('How many coauthors does Solo Researcher have?')
         self.assertIn('0 distinct coauthors', solo['answer'])
